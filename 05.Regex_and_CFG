@@ -1,0 +1,89 @@
+ip install -q nltk !pip install -q nltk
+import re
+import nltk
+from nltk import CFG
+from nltk.parse import ChartParser
+
+DET  = ["the", "a", "an"]
+NOUN = ["cat", "dog", "student", "teacher", "boy", "girl", "book", "food", 
+VERB = ["eats", "likes", "reads", "writes", "plays", "teaches", "buys"]
+
+def alt(words):
+    return "(?:" + "|".join(words) + ")"                                  
+        regex_pattern = rf"{alt(DET)}\s+{alt(NOUN)}\s+{alt(VERB)}\s+{alt(NOUN)}"
+print(regex_pattern)
+def clean(sentence):
+    return re.sub(r"[.!?]$", "", sentence.strip().lower())
+def regex_validate(sentence):
+    return bool(re.fullmatch(regex_pattern, clean(sentence)))
+print(regex_validate("The cat eats food."))
+
+quote = lambda ws: " | ".join(repr(w) for w in ws)
+grammar = CFG.fromstring(f"""
+S  -> NP VP
+NP -> Det N | N
+VP -> V NP
+Det -> {quote(DET)}
+N   -> {quote(NOUN)}
+V   -> {quote(VERB)}
+""")
+print(grammar)
+                                      parser = ChartParser(grammar)
+KNOWN = set(DET + NOUN + VERB)
+def cfg_validate(sentence):
+    words = clean(sentence).split()
+    unknown = [w for w in words if w not in KNOWN]
+    if unknown:                                                                   return False, f"unknown word(s): {unknown}", []
+    trees = list(parser.parse(words))
+    if not trees:
+        return False, "words are known, but the order does not match any g    return True, "OK", trees
+
+sentence = "The cat eats food"
+ok_regex = regex_validate(sentence)
+ok_cfg, reason, trees = cfg_validate(sentence)
+print("Sentence:", sentence)
+print("Regex :", "VALID" if ok_regex else "INVALID")
+print("CFG   :", "VALID" if ok_cfg else "INVALID", f"({reason})")
+if trees:
+    print(trees[0])
+    trees[0].pretty_print()
+
+tests = [
+    ("The cat eats food",          "both accept: matches the exact templat    ("The cat eats the food",      "regex has no slot for a determiner bef    ("Cat eats food",              "regex insists on a determiner; the CFG     ("The cat eats",               "no object, so both reject"),
+    ("Eats the cat food",          "wrong order, so both reject"),
+    ("The cat flies food",         "'flies' is not in the vocabulary, so b    ("The food eats cat",          "grammatical but absurd: both accept; s    ("The cats eats food",         "number disagreement, but 'cats' is not ]
+print(f"{'Sentence':28} {'Regex':8} {'CFG':8}  Why")
+for s, why in tests:
+    r = regex_validate(s); c, _, _ = cfg_validate(s)
+    print(f"{s:28} {'VALID' if r else 'INVALID':8} {'VALID' if c else
+
+recursive = CFG.fromstring(f"""
+S  -> NP VP
+NP -> Det N | N | NP PP
+PP -> P NP
+VP -> V NP
+Det -> {quote(DET)}
+N   -> {quote(NOUN + ['mat', 'door'])}
+V   -> {quote(VERB)}
+P   -> 'on' | 'near'
+""")
+rparser = ChartParser(recursive)
+for s in ["the cat eats food",
+          "the cat on the mat eats food",
+          "the cat on the mat near the door eats food"]:
+    trees = list(rparser.parse(s.split()))
+    print(f"{len(trees)} parse(s): {s}")
+list(rparser.parse("the cat on the mat near the door eats food".split()))
+
+plural = CFG.fromstring("""
+S -> NP VP
+NP -> Det N
+VP -> V NP
+Det -> 'the'
+N -> 'cat' | 'cats' | 'food'
+V -> 'eats' | 'eat'
+""")
+for s in ["the cat eats the food", "the cats eats the food"]:
+    print(s, "->", "VALID" if list(ChartParser(plural).parse(s.split()))
+
+          
