@@ -1,0 +1,119 @@
+inputsentence = input("Enter a sentence:").split() inputsentence = input("Enter a sentence:").split()
+class TopDownParser:
+                                
+    def __init__(self, grammar):
+        self.grammar = grammar                                                                  
+    def parse(self, tokens):
+        self.tokens = tokens
+        return self._match("S", 0) == len(tokens)
+    def _match(self, symbol, index):
+                                                  
+        if symbol not in self.grammar:
+            if index < len(self.tokens) and self.tokens[index] == symbol:
+                return index + 1
+            return -1
+                                                                                  for expansion in self.grammar[symbol]:
+            current_index = index
+            matched = True
+            for part in expansion:
+                current_index = self._match(part, current_index)
+                if current_index == -1:
+                    matched = False
+                    break
+            if matched:
+                return current_index                                 
+        return -1
+               
+grammar = {
+    "S": [["NP", "VP"]],
+    "NP": [["Det", "N"]],
+    "VP": [["V", "NP"], ["V"]],
+    "Det": [["the"]],
+    "N": [["cat"], ["mouse"]],
+    "V": [["chased"]]
+}
+parser = TopDownParser(grammar)
+                                                             
+sentence = [word.lower() for word in inputsentence]
+print(f"Top-Down Parsing Result: {parser.parse(sentence)}")
+
+class ShiftReduceParser:
+    def __init__(self, rules):
+        self.rules = rules                                                    def _can_reduce(self, stack):
+                                                         
+        for length in range(1, len(stack) + 1):
+            suffix = tuple(stack[-length:])
+            if suffix in self.rules:
+                return True
+        return False
+    def parse(self, tokens):
+        stack = []
+        remaining_tokens = list(tokens)
+        while remaining_tokens or self._can_reduce(stack):
+                                                                 
+            reduced = False
+            for length in range(1, len(stack) + 1):
+                                              
+                suffix = tuple(stack[-length:])
+                if suffix in self.rules:
+                                                               
+                    stack = stack[:-length] + [self.rules[suffix]]
+                    reduced = True
+                    break
+                                                                   
+            if not reduced and remaining_tokens:
+                stack.append(remaining_tokens.pop(0))
+            elif not reduced and not remaining_tokens:
+                break                         
+        return stack == ["S"]
+                                                             
+rules = {
+    ("the",): "Det",
+    ("cat",): "N",
+    ("mouse",): "N",
+    ("chased",): "V",
+    ("Det", "N"): "NP",
+    ("V", "NP"): "VP",
+    ("NP", "VP"): "S"
+}
+parser = ShiftReduceParser(rules)
+sentence = [word.lower() for word in inputsentence]
+print(f"Bottom-Up Parsing Result: {parser.parse(sentence)}")
+
+class CYKParser:
+    def __init__(self, cnf_grammar):
+        self.grammar = cnf_grammar                         
+    def parse(self, tokens):
+        n = len(tokens)
+                                                 
+        table = [[set() for _ in range(n + 1)] for _ in range(n + 1)]
+                                                                   
+        for i, word in enumerate(tokens):
+            for left, rights in self.grammar.items():
+                for right in rights:
+                    if len(right) == 1 and right[0] == word:
+                        table[1][i + 1].add(left)
+                                                        
+        for l in range(2, n + 1):                          
+            for i in range(1, n - l + 2):                          
+                for k in range(1, l):                             
+                                                         
+                    for left, rights in self.grammar.items():
+                        for right in rights:
+                            if len(right) == 2:
+                                B, C = right[0], right[1]
+                                if B in table[k][i] and C in table[l - k]                                    table[l][i].add(left)
+                                                                         
+        return "S" in table[n][1]
+                             
+cnf_grammar = {
+    "S": [["NP", "VP"]],
+    "NP": [["Det", "N"]],
+    "VP": [["V", "NP"]],
+    "Det": [["the"]],
+    "N": [["cat"], ["mouse"]],
+    "V": [["chased"]]
+}
+parser = CYKParser(cnf_grammar)
+sentence = [word.lower() for word in inputsentence]
+print(f"CYK Chart Parsing Result: {parser.parse(sentence)}")
