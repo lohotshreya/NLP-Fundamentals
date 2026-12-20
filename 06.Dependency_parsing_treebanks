@@ -1,0 +1,70 @@
+!pip install -q nltk spacy pandas
+!python -m spacy download en_core_web_sm -q
+import nltk, spacy, pandas as pd
+from nltk import CFG
+from nltk.parse import ChartParser
+nltk.download("treebank", quiet=True)
+nlp = spacy.load("en_core_web_sm")
+
+text = "The cat sat on the mat."
+doc = nlp(text)
+pd.DataFrame([{
+    "Word": t.text,
+    "POS": t.pos_,
+    "Dependency": t.dep_,
+    "Head": t.head.text,
+    "Meaning of label": spacy.explain(t.dep_),
+} for t in doc])
+
+from spacy import displacy
+displacy.render(doc, style="dep", jupyter=True)
+
+for t in doc:
+    print(f"{t.text:5} <- head: {t.head.text:4} | children: {[c.text for c
+
+grammar = CFG.fromstring("""
+S  -> NP VP
+NP -> Det N
+VP -> V PP
+PP -> P NP
+Det -> 'The' | 'the'
+N  -> 'cat' | 'mat'
+V  -> 'sat'
+P  -> 'on'
+""")
+parser = ChartParser(grammar)
+def parse(sentence):
+    words = sentence.rstrip(".!?").split()                                    try:
+        trees = list(parser.parse(words))
+    except ValueError as err:                                                     print("Cannot parse:", err)
+        return []
+    if not trees:
+        print("No parse found")
+    for tree in trees:
+        print(tree)
+        tree.pretty_print()
+    return trees
+_ = parse("The cat sat on the mat.")
+
+from nltk.corpus import treebank
+print("Number of sentences:", len(treebank.sents()))
+print("\nSample sentence:")
+print(" ".join(treebank.sents()[0]))
+print("POS-tagged:")
+print(treebank.tagged_sents()[0])
+tree = treebank.parsed_sents()[0]
+print(tree)
+tree.pretty_print()
+
+from collections import Counter
+rules = Counter()
+for t in treebank.parsed_sents()[:200]:
+    for prod in t.productions():
+        if prod.is_nonlexical():
+            rules[str(prod)] += 1
+for rule, n in rules.most_common(8):
+    print(f"{n:4}  {rule}
+
+sent = " ".join(treebank.sents()[0])
+d = nlp(sent)
+pd.DataFrame([{"Word": t.text, "Dependency": t.dep_, "Head": t.head.text}
