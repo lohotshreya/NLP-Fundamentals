@@ -1,0 +1,70 @@
+pip install -q pandas numpy scikit-learn !pip install -q pandas numpy scikit-learn
+import numpy as np
+import pandas as pd
+corpus = [
+    "Data science uses python",
+    "Python is a language",
+    "Data science is powerful science",
+]
+
+tokenized = [doc.lower().split() for doc in corpus]
+vocab = sorted({w for doc in tokenized for w in doc})
+word_to_idx = {w: i for i, w in enumerate(vocab)}
+n_docs, n_words = len(tokenized), len(vocab)
+print(n_docs, "documents,", n_words, "unique words")
+print(vocab
+
+counts = np.zeros((n_docs, n_words))
+for i, doc in enumerate(tokenized):
+    for w in doc:
+        counts[i, word_to_idx[w]] += 1
+doc_lengths = np.array([len(d) for d in tokenized]).reshape(-1, 1)
+tf = counts / doc_lengths
+df_tf = pd.DataFrame(tf, columns=vocab, index=[f"Doc {i+1}" for i in rangedf_tf.round(3)
+
+doc_freq = (counts > 0).sum(axis=0)
+idf = np.log(n_docs / doc_freq)
+pd.DataFrame({"doc_freq": doc_freq, "idf": idf.round(4)}, index=vocab)
+
+df_tfidf = df_tf * idf
+df_tfidf.round(4)
+for i, doc in enumerate(corpus):
+    scores = df_tfidf.iloc[i]
+    scores = scores[[w in tokenized[i] for w in vocab]].sort_values(ascend    print(f"\nDoc {i+1}: {doc!r}")
+    for w, s in scores.items():
+        print(f"   {w:<10} {s:.4f}")
+
+corpus2 = [d + " learning" for d in corpus]
+tok2 = [d.lower().split() for d in corpus2]
+vocab2 = sorted({w for d in tok2 for w in d})
+cnt2 = np.array([[d.count(w) for w in vocab2] for d in tok2], dtype=float)
+tf2 = cnt2 / cnt2.sum(axis=1, keepdims=True)
+idf2 = np.log(len(tok2) / (cnt2 > 0).sum(axis=0))
+res = pd.DataFrame(tf2 * idf2, columns=vocab2).round(4)
+print("idf of 'learning':", idf2[vocab2.index("learning")])
+res[["learning", "uses", "powerful"]]
+
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+tok_clean = [[w for w in d if w not in ENGLISH_STOP_WORDS] for d in tokeniprint(tok_clean)
+vocab_c = sorted({w for d in tok_clean for w in d})
+cnt_c = np.array([[d.count(w) for w in vocab_c] for d in tok_clean], dtypetf_c = cnt_c / cnt_c.sum(axis=1, keepdims=True)
+idf_c = np.log(len(tok_clean) / (cnt_c > 0).sum(axis=0))
+pd.DataFrame(tf_c * idf_c, columns=vocab_c, index=["Doc 1", "Doc 2", "Doc
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+default = TfidfVectorizer(token_pattern=r"(?u)\b\w+\b")
+Xd = default.fit_transform(corpus)
+print("sklearn default:")
+display(pd.DataFrame(Xd.toarray(), columns=default.get_feature_names_out(
+
+raw = TfidfVectorizer(token_pattern=r"(?u)\b\w+\b", norm=None, smooth_idf=Xr = raw.fit_transform(corpus)
+display(pd.DataFrame(Xr.toarray(), columns=raw.get_feature_names_out()).r
+
+from sklearn.metrics.pairwise import cosine_similarity
+vec = TfidfVectorizer(stop_words="english")
+D = vec.fit_transform(corpus)
+query = "python language"
+q = vec.transform([query])
+sims = cosine_similarity(q, D).ravel()
+for i in np.argsort(-sims):
+    print(f"{sims[i]:.3f}  {corpus[i]}")
