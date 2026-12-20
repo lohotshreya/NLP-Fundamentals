@@ -1,0 +1,113 @@
+!pip install -q nltk
+import nltk
+import pandas as pd
+from nltk import word_tokenize
+from nltk.corpus import wordnet as wn, stopwords
+from nltk.stem import WordNetLemmatizer
+from nltk.wsd import lesk
+for pkg in ["wordnet", "omw-1.4", "punkt_tab", "stopwords"]:
+    nltk.download(pkg, quiet=True
+
+for i, s in enumerate(wn.synsets("bank", pos=wn.NOUN), 1):
+    print(f"{i:2}. {s.name():45} {s.definiti
+
+print(wn.synset("depository_financial_institution.n.01").lemma_names()
+test = [
+    ("I deposited money in the bank.",                  "FIN"),
+    ("She opened a bank account.",                      "FIN"),
+    ("The bank approved my loan application.",          "FIN"),
+    ("The bank charges a fee for every transaction.",   "FIN"),
+    ("He sat on the bank of the river.",                "RIV"),
+    ("The children played near the river bank.",        "RIV"),
+    ("We had a picnic on the grassy bank.",             "RIV"),
+    ("Fishing from the bank of the lake is relaxing.",  "RIV"),
+    ("The river overflowed its bank after heavy rain.", "RIV"),
+    ("I went to the bank.",                             "?"),
+]
+                                                  
+FIN_SYNSETS = {"depository_financial_institution.n.01", "bank.n.09"}
+RIV_SYNSETS = {"bank.n.01"}
+def coarse(synset):
+    if synset is None:               return "?"
+    if synset.name() in FIN_SYNSETS: return "FIN"
+    if synset.name() in RIV_SYNSETS: return "RIV"
+    return 
+def rule_v1(sentence):
+    s = sentence.lower()
+    if any(w in s for w in ["money", "deposit", "account", "loan"]):              return "FIN"
+    if any(w in s for w in ["river", "water", "shore", "fishing"]):
+        return "RIV"
+    return "
+
+print(rule_v1("The waterfall was beautiful, but the bank was closed."))   
+print(rule_v1("He took out a loan to buy a house near the river bank."))
+
+first = wn.synsets("bank", pos=wn.NOUN)[0]
+print(first.name(), "-", first.definition())
+
+def nltk_lesk(sentence):
+    return coarse(lesk(word_tokenize(sentence), "bank", pos="n"))
+for s, g in test:
+    syn = lesk(word_tokenize(s), "bank", pos="n")
+    print(f"{syn.name():42} {s}")
+
+STOP = set(stopwords.words("english"))
+lemm = WordNetLemmatizer()
+def bag(text):
+    return {lemm.lemmatize(t.lower()) for t in word_tokenize(text) if t.isdef signature(synset, expand=True):
+    text = synset.definition() + " " + " ".join(synset.examples())
+    if expand:
+        related = synset.hypernyms() + synset.hyponyms() + synset.part_mer        for r in related:
+            text += " " + r.definition() + " " + " ".join(r.examples())
+    return bag(text)
+CANDIDATES = {"RIV": wn.synset("bank.n.01"), "FIN": wn.synset("depository_def overlap_wsd(sentence, expand=True, word="bank"):
+    context = bag(sentence) - {word}
+    scores = {lab: len(context & signature(syn, expand)) for lab, syn in C    best = sorted(scores.items(), key=lambda kv: -kv[1])
+    if best[0][1] == 0 or best[0][1] == best[1][1]:
+        return "?"                                                            return best[0][0]
+print(overlap_wsd("I deposited money in the bank."))
+
+methods = {
+    "A. keyword rules":        rule_v1,
+    "B. first-sense baseline": lambda s: coarse(first),
+    "C. NLTK lesk":            nltk_lesk,
+    "D1. overlap (no expansion)": lambda s: overlap_wsd(s, expand=False),
+    "D2. overlap (expanded)":  overlap_wsd,
+}
+labelled = [(s, g) for s, g in test if g != "?"]
+rows = []
+for name, fn in methods.items():
+    preds = [fn(s) for s, _ in labelled]
+    correct = sum(p == g for p, (_, g) in zip(preds, labelled))
+    abstain = sum(p == "?" for p in preds)
+    rows.append({"Method": name, "Correct": f"{correct}/{len(labelled)}",                  "Wrong": len(labelled) - correct - abstain})
+pd.DataFrame(rows)
+
+for s, g in test:
+    print(f"gold={g:3} D2={overlap_wsd(s):3}  {s}")
+
+examples = [
+    ("bat",   "The bat flew out of the cave at night."),
+    ("bat",   "He hit the ball with a bat."),
+    ("plant", "The plant manufactures car parts."),
+    ("plant", "Water the plant every day."),
+]
+for w, s in examples:
+    syn = lesk(word_tokenize(s), w, pos="n")                                  print(f"{w:6} -> {syn.name():12} {syn.definition()[:55]:
+
+from nltk import CFG
+from nltk.parse import ChartParser
+g = CFG.fromstring("""
+S  -> NP VP
+NP -> Det N | NP PP | 'I'
+VP -> V NP | VP PP
+PP -> P NP
+Det -> 'the'
+N  -> 'man' | 'telescope'
+V  -> 'saw'
+P  -> 'with'
+""")
+trees = list(ChartParser(g).parse("I saw the man with the telescope".splitprint(len(trees), "parses")
+for t in trees:
+    t.pretty_print()
+
