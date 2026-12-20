@@ -1,0 +1,82 @@
+!pip install -q nltk spacy wordcloud
+!python -m spacy download en_core_web_sm -q
+
+import nltk
+import pandas as pd
+import spacy
+from nltk.corpus import stopwords, wordnet as wn
+from nltk.tokenize import word_tokenize, sent_tokenize
+from nltk.stem import PorterStemmer, WordNetLemmatizer
+from nltk import pos_tag
+for pkg in ["punkt", "punkt_tab", "stopwords", "wordnet", "averaged_percep    nltk.download(pkg, quiet=True)
+nlp = spacy.load("en_core_web_sm")
+stemmer = PorterStemmer()
+lemmatizer = WordNetLemmatizer()
+nltk_stopwords = set(stopwords.words("english"))
+text = "Don't blink! The data scientists are buying new computers for the
+
+print("str.split()   :", text.split())
+print("word_tokenize :", word_tokenize(text))
+print("Sentences     :", sent_tokenize(text))
+
+tokens = word_tokenize(text)
+rows = []
+for t in tokens:
+    if not t.isalnum():                                                  
+        continue
+    rows.append({
+        "Token": t,
+        "Porter stem": stemmer.stem(t),
+        "Lemma (default = noun)": lemmatizer.lemmatize(t.lower()),
+    })
+pd.DataFrame(rows)
+
+def to_wordnet_pos(treebank_tag):
+    return {"J": wn.ADJ, "V": wn.VERB, "R": wn.ADV}.get(treebank_tag[0], wrows = []
+for word, tag in pos_tag(tokens):
+    if not word.isalnum():
+        continue
+    rows.append({
+        "Token": word,
+        "POS tag": tag,
+        "Stem": stemmer.stem(word),
+        "Lemma (no POS)": lemmatizer.lemmatize(word.lower()),
+        "Lemma (with POS)": lemmatizer.lemmatize(word.lower(), to_wordnet_    })
+pd.DataFrame(rows)
+
+filtered = [t for t in tokens if t.lower() not in nltk_stopwords and t.isaprint("After stop-word removal:", filtered)
+print('"n\'t" in NLTK stop words?', "n't" in nltk_stopwords)
+print("'not' in NLTK stop words?", "not" in nltk_stopwords)
+
+doc = nlp(text)
+pd.DataFrame([{
+    "Token": tok.text,
+    "Lemma": tok.lemma_,
+    "POS": tok.pos_,
+    "Stop word": tok.is_stop,
+    "Morphology": str(tok.morph),
+} for tok in doc if not tok.is_space])
+
+words = ["studies", "studying", "studied", "happiness", "unhappy", "computpd.DataFrame({
+    "Word": words,
+    "Porter stem": [stemmer.stem(w) for w in words],
+    "spaCy lemma": [nlp(w)[0].lemma_ for w in words],
+})
+
+nltk_tokens = [t for t in word_tokenize(text)]
+spacy_tokens = [t.text for t in doc]
+print("Same tokens?", nltk_tokens == spacy_tokens)
+for a, b in zip(nltk_tokens, spacy_tokens):
+    if a != b:
+        print("Mismatch:", a, "vs", b)
+
+test = "The U.S. isn't a state-of-the-art lab."
+print("NLTK :", word_tokenize(test))
+print("spaCy:", [t.text for t in nlp(test)])
+        
+import matplotlib.pyplot as plt
+from wordcloud import WordCloud
+paragraph = ("Data scientists study data. The scientists collect data, cle             "Models learn from data, and good models help scientists make              "Studying user behaviour helps scientists improve the models.d = nlp(paragraph)
+lemmas = [t.lemma_.lower() for t in d if t.is_alpha and not t.is_stop]
+print(lemmas)
+wc = WordCloud(width=800, height=400, background_color="white").generate(" plt.figure(figsize=(10, 5)); plt.imshow(wc, interpolation="bilinear"); p
