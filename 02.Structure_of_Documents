@@ -1,0 +1,10 @@
+paragraphs = [p.strip() for p in document_text.split("\n\n") if p.strip()]
+print(f"\n[Detected {len(paragraphs)} Paragraphs]")
+for i, paragraph in enumerate(paragraphs, 1):
+    print(f"\nParagraph {i}:")
+    sentences = sent_tokenize(paragraph)
+    print(f"  -> Contains {len(sentences)} sentences.")
+    for j, sentence in enumerate(sentences, 1):
+        print(f"    Sentence {j}: \"{sentence}\"")
+        words = word_tokenize(sentence)                                           pos_tags = nltk.pos_tag(words)
+        print(f"      Features (First 5 Tokens): {pos_tags[:5]}")
